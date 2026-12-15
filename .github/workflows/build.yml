@@ -1,0 +1,38 @@
+name: Build debug APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find project folder
+        id: find
+        run: |
+          F=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
+          if [ -z "$F" ]; then
+            echo "ERROR: settings.gradle.kts not found. Upload the root files too."
+            find . -maxdepth 3 -not -path './.git/*' | head -60
+            exit 1
+          fi
+          D=$(dirname "$F")
+          echo "Project folder: $D"
+          echo "dir=$D" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+      - name: Download fonts
+        working-directory: ${{ steps.find.outputs.dir }}
+        run: sh tools/download_fonts.sh
+      - name: Build debug APK
+        working-directory: ${{ steps.find.outputs.dir }}
+        run: gradle assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CalendarProPlus-debug-apk
+          path: ${{ steps.find.outputs.dir }}/app/build/outputs/apk/debug/*.apk
