@@ -25,6 +25,12 @@ jobs:
             eval val=\$$v
             if [ -z "$val" ]; then echo "ERROR: GitHub secret $v is missing. See RELEASE.md step 2."; exit 1; fi
           done
+      - name: Check AdMob ids
+        working-directory: ${{ steps.find.outputs.dir }}
+        run: |
+          if grep -E '^(ADMOB_APP_ID|BANNER_UNIT_ID|REWARDED_UNIT_ID)=.*3940256099942544' ads.properties; then
+            echo "::warning::ads.properties still has Google TEST ad ids - this build will not earn money. Put your own AdMob ids in ads.properties (RELEASE.md)."
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
