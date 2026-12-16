@@ -418,8 +418,6 @@ private fun info(ctx: Context, s: Settings, today: LocalDate): Info {
 
 /** Draws the whole widget into a Bitmap, working in a 150-unit-tall coordinate space. */
 object Renderer {
-    private const val RAD = 28f
-
     fun render(ctx: Context, s: Settings, kind: Kind, wPx: Int, hPx: Int, today: LocalDate = LocalDate.now()): Bitmap {
         val bmp = Bitmap.createBitmap(max(wPx, 40), max(hPx, 40), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -428,14 +426,15 @@ object Renderer {
         val w = bmp.width / u
         val h = 150f
         val rect = RectF(0f, 0f, w, h)
+        val rad = s.radius.toFloat()
 
         // background, masked to a rounded rectangle
         val layer = c.saveLayer(rect, null)
         Backgrounds.draw(c, s, rect)
         val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-        c.drawRoundRect(rect, RAD, RAD, mask)
+        c.drawRoundRect(rect, rad, rad, mask)
         c.restoreToCount(layer)
-        if (s.border) Backgrounds.border(c, s.design, rect)
+        if (s.border) Backgrounds.border(c, s.design, rect, rad)
 
         // auto-fit: find the largest text factor for which nothing overlaps or runs out of the widget
         val inf = info(ctx, s, today)
@@ -527,7 +526,7 @@ object Backgrounds {
         c.drawBitmap(src, srcRect, r, p)
     }
 
-    fun border(c: Canvas, d: Design, r: RectF) {
+    fun border(c: Canvas, d: Design, r: RectF, rad: Float) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f }
         val rr = RectF(r); rr.inset(0.6f, 0.6f)
         when (d) {
@@ -541,13 +540,13 @@ object Backgrounds {
             Design.MIDNIGHT -> p.color = a(160, 230, 190, 90)
             Design.TRADITIONAL -> {
                 p.strokeWidth = 3f; p.color = 0xFFE8890C.toInt()
-                c.drawRoundRect(rr, R, R, p)
+                c.drawRoundRect(rr, rad, rad, p)
                 val inner = RectF(r); inner.inset(6f, 6f)
                 p.strokeWidth = 0.8f; p.color = a(150, 181, 101, 29)
-                c.drawRoundRect(inner, R - 6f, R - 6f, p)
+                c.drawRoundRect(inner, max(rad - 6f, 0f), max(rad - 6f, 0f), p)
                 return
             }
         }
-        c.drawRoundRect(rr, R, R, p)
+        c.drawRoundRect(rr, rad, rad, p)
     }
 }

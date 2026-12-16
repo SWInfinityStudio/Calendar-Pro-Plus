@@ -63,15 +63,28 @@ class Settings(private val ctx: Context, val id: Int) {
     var lang: Lang
         get() = runCatching { Lang.valueOf(p.getString("lang", "") ?: "") }.getOrDefault(Lang.EN)
         set(v) { p.edit().putString("lang", v.name).apply() }
-    var design: Design
+    // "Raw" = what the user picked (kept even after a premium unlock expires).
+    // design / layout / font = what is actually drawn (free fallback while a premium group is locked).
+    val designRaw: Design
         get() = runCatching { Design.valueOf(p.getString("design", "") ?: "") }.getOrDefault(Design.LIQUID)
+    val layoutRaw: WLayout
+        get() = runCatching { WLayout.valueOf(p.getString("layout", "") ?: "") }.getOrDefault(WLayout.CLASSIC)
+    val fontRaw: FontChoice
+        get() = runCatching { FontChoice.valueOf(p.getString("font", "") ?: "") }.getOrDefault(FontChoice.SYSTEM)
+
+    var design: Design
+        get() = designRaw.let { if (Premium.isLocked(ctx, it)) Design.LIQUID else it }
         set(v) { p.edit().putString("design", v.name).apply() }
     var layout: WLayout
-        get() = runCatching { WLayout.valueOf(p.getString("layout", "") ?: "") }.getOrDefault(WLayout.CLASSIC)
+        get() = layoutRaw.let { if (Premium.isLocked(ctx, it)) WLayout.CLASSIC else it }
         set(v) { p.edit().putString("layout", v.name).apply() }
     var font: FontChoice
-        get() = runCatching { FontChoice.valueOf(p.getString("font", "") ?: "") }.getOrDefault(FontChoice.SYSTEM)
+        get() = fontRaw.let { if (Premium.isLocked(ctx, it)) FontChoice.SYSTEM else it }
         set(v) { p.edit().putString("font", v.name).apply() }
+    /** Corner roundness of the widget / border, 0..44 (28 = default). */
+    var radius: Int
+        get() = p.getInt("radius", 28)
+        set(v) { p.edit().putInt("radius", v).apply() }
     var border: Boolean
         get() = p.getBoolean("border", true)
         set(v) { p.edit().putBoolean("border", v).apply() }
@@ -101,6 +114,7 @@ class Settings(private val ctx: Context, val id: Int) {
     fun resetLayout() { p.edit().remove("layout").apply() }
     fun resetFont() { p.edit().remove("font").apply() }
     fun resetBorder() { p.edit().remove("border").apply() }
+    fun resetRadius() { p.edit().remove("radius").apply() }
     fun resetTags() { p.edit().remove("useTags").apply() }
     fun resetColor(e: Elem) { p.edit().remove("c_${e.name}").apply() }
     fun resetScale(e: Elem) { p.edit().remove("s_${e.name}").apply() }

@@ -24,6 +24,9 @@ import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -45,6 +48,7 @@ class CalendarActivity : Activity() {
     private lateinit var content: FrameLayout
     private lateinit var segCal: TextView
     private lateinit var segList: TextView
+    private var adView: AdView? = null
 
     private fun dp(x: Int) = (x * resources.displayMetrics.density).toInt()
     private fun rounded(color: Int, r: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(r).toFloat() }
@@ -73,7 +77,7 @@ class CalendarActivity : Activity() {
             text = "Calendar Pro+"; textSize = 20f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(ImageButton(this).apply {
-            setImageResource(android.R.drawable.ic_menu_preferences)
+            setImageResource(R.drawable.ic_gear)
             setColorFilter(Color.WHITE)
             background = rounded(0x22FFFFFF, 20)
             contentDescription = "Settings"
@@ -90,13 +94,31 @@ class CalendarActivity : Activity() {
 
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val bannerHolder = FrameLayout(this)
+        root.addView(bannerHolder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.applySystemBarInsets()
         setContentView(root)
         render()
+        Ads.init(this) { showBanner(bannerHolder) }
     }
+
+    private fun showBanner(holder: FrameLayout) {
+        if (adView != null) return
+        val wDp = ((resources.displayMetrics.widthPixels - dp(28)) / resources.displayMetrics.density).toInt()
+        val av = AdView(this)
+        av.adUnitId = BuildConfig.BANNER_UNIT_ID
+        av.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, wDp))
+        holder.addView(av)
+        av.loadAd(AdRequest.Builder().build())
+        adView = av
+    }
+
+    override fun onPause() { adView?.pause(); super.onPause() }
+    override fun onDestroy() { adView?.destroy(); super.onDestroy() }
 
     override fun onResume() {
         super.onResume()
+        adView?.resume()
         loadLang()
         if (::content.isInitialized) render()
     }

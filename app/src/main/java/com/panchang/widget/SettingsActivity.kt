@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -53,6 +54,7 @@ class SettingsActivity : Activity() {
         ph = if (kind == Kind.W42) maxW / 2 else maxW
         WidgetUpdater.updateOne(this, wid)   // so the widget shows up even if the user just presses back
         setContentView(build())
+        Ads.init(this) { }
     }
 
     override fun onResume() {
@@ -96,8 +98,11 @@ class SettingsActivity : Activity() {
     private fun spinner(items: List<String>, selected: Int, onPick: (Int) -> Unit) = Spinner(this).apply {
         adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, items)
         setSelection(selected)
+        var current = selected   // always the item that is on screen now (fixes "first option does nothing")
         onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { if (pos != selected) onPick(pos) }
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                if (pos != current) { current = pos; onPick(pos) }
+            }
             override fun onNothingSelected(p: AdapterView<*>?) {}
         }
     }
@@ -110,6 +115,32 @@ class SettingsActivity : Activity() {
             override fun onStopTrackingTouch(sb: SeekBar) { WidgetUpdater.updateOne(this@SettingsActivity, wid) }
         })
     }
+
+    /** Runs [apply] now if the group is unlocked, otherwise offers "watch an ad to unlock for 7 days". */
+    private fun gate(g: PGroup?, apply: () -> Unit) {
+        if (g == null || Premium.isUnlocked(this, g)) apply() else askUnlock(g, apply)
+    }
+
+    private fun askUnlock(g: PGroup, then: () -> Unit) {
+        AlertDialog.Builder(this)
+            .setTitle("Unlock ${g.title}")
+            .setMessage("Watch one short ad to use ${g.title} for ${Premium.DAYS} days. After that you can watch again.")
+            .setPositiveButton("Watch ad") { _, _ ->
+                Ads.showRewarded(this,
+                    {
+                        Premium.unlock(this, g)
+                        Toast.makeText(this, "${g.title} unlocked for ${Premium.DAYS} days", Toast.LENGTH_SHORT).show()
+                        then()
+                        rebuild()
+                    },
+                    { msg -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show(); rebuild() })
+            }
+            .setNegativeButton("Not now") { _, _ -> rebuild() }
+            .setOnCancelListener { rebuild() }
+            .show()
+    }
+
+    private fun lockedSuffix(locked: Boolean) = if (locked) "   (locked)" else ""
 
     private fun contrast(c: Int): Int = if (Color.red(c) * 0.299 + Color.green(c) * 0.587 + Color.blue(c) * 0.114 > 150) Color.BLACK else Color.WHITE
 
@@ -159,6 +190,22 @@ class SettingsActivity : Activity() {
         root.addView(pv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         refresh()
 
+        // Premium (watch one ad = one whole group for 7 days)
+        root.addView(title("Premium features (1 ad = 1 group for ${Premium.DAYS} days)"))
+        PGroup.values().forEach { g ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+            val names = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            names.addView(TextView(this).apply { text = g.title; textSize = 14f })
+            names.addView(TextView(this).apply { text = g.desc; textSize = 11f; alpha = 0.65f })
+            row.addView(names, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (Premium.isUnlocked(this, g)) {
+                row.addView(TextView(this).apply { text = "${Premium.daysLeft(this@SettingsActivity, g)} days left"; textSize = 12f })
+            } else {
+                row.addView(Button(this).apply { text = "Watch ad"; isAllCaps = false; textSize = 12f; setOnClickListener { askUnlock(g) { } } })
+            }
+            root.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+        }
+
         // Language
         root.addView(title("Language"))
         val rg = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
@@ -173,24 +220,35 @@ class SettingsActivity : Activity() {
 
         // Design
         root.addView(title("Design"))
-        root.addView(line("Style", spinner(Design.values().map { it.label }, s.design.ordinal) { s.design = Design.values()[it]; rebuild() }) { s.resetDesign() })
+        root.addView(line("Style", spinner(Design.values().map { it.label + lockedSuffix(Premium.isLocked(this, it)) }, s.designRaw.ordinal) { pos ->
+            val d = Design.values()[pos]
+            gate(Premium.groupOf(d)) { s.design = d; rebuild() }
+        }) { s.resetDesign() })
 
         // Layout (arrangement of date / events) + border
         root.addView(title("Widget layout"))
-        root.addView(line("Layout", spinner(WLayout.values().map { it.label }, s.layout.ordinal) { s.layout = WLayout.values()[it]; push() }) { s.resetLayout() })
+        root.addView(line("Layout", spinner(WLayout.values().map { it.label + lockedSuffix(Premium.isLocked(this, it)) }, s.layoutRaw.ordinal) { pos ->
+            val l = WLayout.values()[pos]
+            gate(Premium.groupOf(l)) { s.layout = l; push() }
+        }) { s.resetLayout() })
         root.addView(title("Border box"))
         val bsw = Switch(this).apply {
             text = "Show border box"; isChecked = s.border
             setOnCheckedChangeListener { _, on -> s.border = on; push() }
         }
         root.addView(line("Border", bsw) { s.resetBorder() })
+        val rLabel = TextView(this).apply { textSize = 13f; text = "Corner roundness: ${s.radius}  (0 = square, 44 = very round)" }
+        root.addView(rLabel)
+        root.addView(line("Corners", seek(0, 44, s.radius) { s.radius = it; rLabel.text = "Corner roundness: $it  (0 = square, 44 = very round)" }) { s.resetRadius() })
 
         // Wallpaper (used by design 3)
         root.addView(title("Custom wallpaper (design 3)"))
         root.addView(Button(this).apply {
             text = "Pick wallpaper from gallery"; isAllCaps = false
             setOnClickListener {
-                startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }, pickCode)
+                gate(PGroup.WALLPAPER) {
+                    startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }, pickCode)
+                }
             }
         })
         val tLabel = TextView(this).apply { textSize = 13f; text = "Transparency: ${s.wpTransp}%  (0 = full real photo, 100 = invisible)" }
@@ -205,7 +263,10 @@ class SettingsActivity : Activity() {
 
         // Font
         root.addView(title("Font"))
-        root.addView(line("Font", spinner(FontChoice.values().map { it.label }, s.font.ordinal) { s.font = FontChoice.values()[it]; push() }) { s.resetFont() })
+        root.addView(line("Font", spinner(FontChoice.values().map { it.label + lockedSuffix(Premium.isLocked(this, it)) }, s.fontRaw.ordinal) { pos ->
+            val f = FontChoice.values()[pos]
+            gate(Premium.groupOf(f)) { s.font = f; push() }
+        }) { s.resetFont() })
 
         // Text styling per element
         val weights = WEIGHTS
@@ -240,10 +301,26 @@ class SettingsActivity : Activity() {
         // version
         val ver = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: ""
         root.addView(TextView(this).apply { text = "Calendar Pro+  v$ver"; textSize = 12f; alpha = 0.6f; setPadding(0, dp(20), 0, 0) })
+        if (BuildConfig.PRIVACY_URL.startsWith("http")) {
+            root.addView(Button(this).apply {
+                text = "Privacy policy"; isAllCaps = false
+                setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL))) }
+            })
+        }
+        if (Ads.privacyOptionsRequired()) {
+            root.addView(Button(this).apply {
+                text = "Ad privacy choices"; isAllCaps = false
+                setOnClickListener { Ads.showPrivacyOptions(this@SettingsActivity) }
+            })
+        }
+        root.addView(Button(this).apply {
+            text = "Open-source licenses"; isAllCaps = false
+            setOnClickListener { startActivity(Intent(this@SettingsActivity, LicensesActivity::class.java)) }
+        })
 
         // Reset all + done
         root.addView(Button(this).apply {
-            text = "Reset ALL (Liquid glass, System font, default colours)"; isAllCaps = false
+            text = "Reset ALL (Liquid glass, Classic layout, System font, default colours)"; isAllCaps = false
             setOnClickListener {
                 AlertDialog.Builder(this@SettingsActivity).setMessage("Reset every setting of this widget?")
                     .setPositiveButton("Reset all") { _, _ -> s.resetAll(); rebuild() }

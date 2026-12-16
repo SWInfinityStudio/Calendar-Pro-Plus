@@ -1,37 +1,50 @@
-# Release guide (Play Store + signed APK)
+# Release guide: Galaxy Store first, then GitHub (and later Google Play)
 
-Package name: `com.calendarpro.plus`  |  targetSdk 36 (Google Play requirement from 31 Aug 2026)
+Package name: `com.calendarpro.plus`  |  Version: `version.properties`  |  targetSdk 36
 
-## 1. Signing key (ek baar, aur sambhal ke rakhna)
-Apne computer par (JDK chahiye) ye command chalao:
+## 1. Signing key (already generated for you)
+You received `calendarpro-release.jks` and `KEYSTORE-SECRETS-DO-NOT-COMMIT.txt` (64-character random password, RSA 4096).
+1. Repo > Settings > Secrets and variables > Actions > New repository secret. Create 4 secrets using the values in the txt file:
+   `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+2. Keep the .jks and the txt in 2 safe places (password manager / encrypted cloud / pendrive). **Never commit them** (they are already in .gitignore).
+3. The key was created inside an AI chat session. For maximum safety you can make your own instead, before the FIRST public release (afterwards the key can not be changed):
+   `keytool -genkeypair -keystore calendarpro-release.jks -storetype PKCS12 -alias calendarpro -keyalg RSA -keysize 4096 -validity 10000`
+   (use a long random password, e.g. `openssl rand -hex 32`) and replace the 4 secrets.
 
-    keytool -genkeypair -v -keystore calendarpro-release.jks -alias calendarpro -keyalg RSA -keysize 2048 -validity 10000
+## 2. AdMob setup (needed to earn money)
+1. admob.google.com > sign in > add payment details (needed for payouts).
+2. Apps > Add app > Android. Pick "not published" / the option for apps on other stores, name it Calendar Pro+.
+3. Create 2 ad units: **Banner** and **Rewarded**. Rewarded: reward "Premium unlock", amount 1.
+4. Put the 3 ids in `ads.properties`: `ADMOB_APP_ID` (has a ~), `BANNER_UNIT_ID`, `REWARDED_UNIT_ID` (have a /). Commit.
+5. Privacy & messaging: create a GDPR consent message and publish it, so the consent form can show in the EEA/UK.
+6. Debug builds always use Google's test ads. Never click your own live ads (account ban risk).
+7. New apps can take time to get ad inventory. Until AdMob reviews the app, ads may not show.
+8. I could not confirm whether AdMob lists Galaxy Store as a "supported store" for linking. If it does not, the app still works but ad serving can be limited. Check in the AdMob console; the alternative is another ad network.
 
-Password aur naam poochhega. **calendarpro-release.jks file aur passwords kisi safe jagah (cloud + pendrive) mein 2 copy rakho.** Kho gayi to Play Store par app update nahi kar paoge (Play App Signing mein upload-key reset ho sakti hai, par jhanjhat hai).
+## 3. Build the release APK
+Actions > **Release build (signed APK + AAB)** > Run workflow. Artifact `CalendarProPlus-release` contains `app-release.apk` (Galaxy Store, GitHub) and `app-release.aab` (Google Play).
+If the log shows a warning about TEST ad ids, put your real AdMob ids in `ads.properties` first.
 
-## 2. GitHub Secrets
-Keystore ko base64 text banao:
-- Linux/Mac: `base64 -w0 calendarpro-release.jks`
-- Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("calendarpro-release.jks"))`
+## 4. Galaxy Store (Samsung Seller Portal)
+1. Create a Samsung account, then register at seller.samsungapps.com.
+2. Request **Commercial Seller** status (needed even for free apps with ads/IAP; bank/PayPal and identity details are asked; approval takes time).
+3. Add New App > Android. Upload `app-release.apk` (APK, not AAB). Samsung needs target API 33+ and 64-bit: both are met.
+4. Fill in: name, description (`store/listing.md`), icon (`store/icon-512.png`), screenshots (use a neutral wallpaper), content rating, countries, privacy policy URL, and the ads declaration if the form asks.
+5. Submit for review. Read Samsung's App Distribution Guide section on ads and the IP infringement checklist before submitting.
+6. Every update: raise `version.properties` (VERSION_CODE +1), build, upload the new APK.
 
-Repo → Settings → Secrets and variables → Actions → New repository secret. Ye 4 secrets banao:
-- `KEYSTORE_BASE64` = upar ka lamba text
-- `KEYSTORE_PASSWORD` = keystore password
-- `KEY_ALIAS` = `calendarpro`
-- `KEY_PASSWORD` = key password
+## 5. GitHub Release
+Releases > Draft a new release > new tag `v1.2.0` > attach `app-release.apk` > Publish.
+Releases of a public repo are public, and so is the code. For a private repo, make a separate public repo only for Releases.
+An APK from GitHub and an APK from a store can have different signatures; users should stay with one source.
 
-## 3. Release build chalao
-Actions → **Release build (signed APK + AAB)** → Run workflow (ya `git tag v1.1.0` push karo).
-Artifacts → **CalendarProPlus-release** mein `app-release.apk` (direct install / share) aur `app-release.aab` (Play Store upload) milte hain.
+## 6. Before you publish (checklist)
+- [ ] Real AdMob ids in `ads.properties`.
+- [ ] `PRIVACY.md` hosted on a public URL (GitHub Pages), URL set as `PRIVACY_URL` in `ads.properties`, e-mail filled in.
+- [ ] Calendar data: the festival list was compiled from published calendars. Dates are facts, but a publisher's selection and wording can be protected. Get written permission from the publishers, or verify and rewrite the list from independent sources. Never use their names or logos in the app or store listing. This is not legal advice.
+- [ ] Search Galaxy Store and Google Play for other apps called "Calendar Pro+".
+- [ ] Screenshots use a neutral wallpaper (no characters or logos you do not own).
+- [ ] Tested the release APK on a real phone: widget, calendar screen, one rewarded ad, one banner.
 
-## 4. Har update par
-`version.properties` mein **VERSION_CODE badhao (+1, hamesha)** aur VERSION_NAME badlo (jaise 1.1.1). Phir release build.
-
-## 5. Play Console
-1. play.google.com/console par developer account (one-time fee, abhi $25). 
-2. Create app → name **Calendar Pro+**, category Tools (ya Lifestyle), free.
-3. Production / Testing track mein `.aab` upload karo. Pehle Internal testing se phone par test karna achha hai.
-4. Store listing: icon `store/icon-512.png`, feature graphic 1024x500 (aap banao), phone screenshots (kam se kam 2: widgets aur calendar screen), text `store/listing.md` se.
-5. App content: Privacy policy URL (`PRIVACY.md` ka text kisi page par host karo, jaise GitHub Pages), Data safety = **no data collected**, content rating questionnaire, ads = none.
-6. Naye personal developer accounts par Google production se pehle closed testing maangta hai (pehle 12 testers, 14 din). Console mein current rule check kar lena.
-7. Target API: Google ne 31 Aug 2026 se naye apps aur updates ke liye API 36 maanga hai; ye already set hai. Naya Android aane par `compileSdk` / `targetSdk` badhana padega.
+## 7. Google Play (later)
+Developer account (one-time fee), upload the `.aab`, Data safety form must declare ads and advertising ID, privacy policy URL, content rating. Google requires targetSdk 36 for new apps and updates from 31 Aug 2026 (already set). New personal accounts may need closed testing first: check the current rule in Play Console.

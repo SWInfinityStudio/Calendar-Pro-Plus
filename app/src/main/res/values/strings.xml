@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Calendar Pro+</string>
+    <!-- Store / app name (28 characters; Play and Galaxy Store allow about 30). -->
+    <string name="app_name">CalendarPro+: Widgets &amp; More</string>
+    <!-- Short name under the launcher icon -->
+    <string name="launcher_name">Calendar Pro+</string>
     <string name="widget_4x2_name">Calendar Pro+ 4x2</string>
     <string name="widget_2x2_name">Calendar Pro+ 2x2</string>
     <string name="widget_4x2_desc">Date, tithi, today\'s event and next event (4x2)</string>
