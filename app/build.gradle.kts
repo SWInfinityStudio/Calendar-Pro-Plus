@@ -20,7 +20,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.calendarpro.plus"   // store package name: permanent once published
+        applicationId = "com.swinfinity.calendarproplus"   // store package name: permanent once published
         minSdk = 28
         targetSdk = 36
         versionCode = vp.getProperty("VERSION_CODE").trim().toInt()
