@@ -20,4 +20,4 @@ The app shows a banner ad on the calendar screen, and an optional rewarded video
 - Internet: only to load ads and the consent form.
 
 ## Your rights and contact
-Because we hold no personal data about you, there is nothing for us to export or delete. For questions write to: ADD YOUR E-MAIL HERE
+Because we hold no personal data about you, there is nothing for us to export or delete. For questions write to: swinfinitystudio@gmail.com
