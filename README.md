@@ -11,7 +11,7 @@ Version: see `version.properties` (currently `1.2.2`).
 1. Is folder ki saari files GitHub repo mein upload karein (hidden `.github` folder bhi; agar na dikhe to `.github/workflows/build.yml` aur `release.yml` GitHub par **Add file > Create new file** se banayein).
 2. **Actions > Build debug APK > Run workflow** chalayein.
 3. Run ke **Artifacts > CalendarProPlus-debug-apk** se APK download karke install karein.
-4. Store release, GitHub signing secrets aur Unity Ads setup ke liye `RELEASE.md` dekhein. Debug builds mein hamesha Unity ke test ads aate hain.
+4. Store release, GitHub signing secrets aur Start.io setup ke liye `RELEASE.md` dekhein. Debug builds mein hamesha Start.io ke test ads aate hain.
 
 ## Kya hai
 - **Widget tap = Calendar screen:** Calendar mode (month grid, dots: orange = major, white = minor, din par tap = us din ke events) aur List mode (aane wale saare events, All / Major filter). Upar gear icon = us widget ki settings. Launcher se app kholne par bhi wahi screen khulti hai (gear se widget chunna padta hai).
@@ -42,7 +42,7 @@ Version: see `version.properties` (currently `1.2.2`).
 - **Main files:** `Renderer.kt` (designs + 5 layouts + auto-fit), `CalendarActivity.kt` (calendar/list), `SettingsActivity.kt`, `TagEditorActivity.kt`, `Widgets.kt`, `Data.kt`, `Models.kt`, `Fonts.kt`, `Ui.kt`.
 - **Internal code package (`namespace`):** `com.panchang.widget`
 - **Store package name (`applicationId`):** `com.swinfinity.calendarproplus`
-- **Ads & Privacy:** Builds ki Unity Ads IDs aur `PRIVACY_URL` repo root ki `ads.properties` file se load hoti hain.
+- **Ads & Privacy:** Builds ki Start.io App ID aur `PRIVACY_URL` repo root ki `ads.properties` file se load hoti hain.
 
 ## Licenses
 Bundled fonts (Poppins, Mukta, Baloo 2, Noto Serif) SIL Open Font License (OFL) ke under hain; complete licenses app ke **Settings > Open-source licenses** mein listed hain.

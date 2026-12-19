@@ -11,16 +11,15 @@ You received `calendarpro-release.jks` and `KEYSTORE-SECRETS-DO-NOT-COMMIT.txt` 
    `keytool -genkeypair -keystore calendarpro-release.jks -storetype PKCS12 -alias calendarpro -keyalg RSA -keysize 4096 -validity 10000`
    (use a long random password, e.g. `openssl rand -hex 32`) and replace the 4 secrets.
 
-## 2. Unity Ads setup (needed to earn money)
-1. Create a Unity Dashboard account (cloud.unity.com) and add your Android app.
-2. Note your numeric `UNITY_GAME_ID` and standalone placements (`Banner_Android` and `Rewarded` — skip `BP_*` bidding placements).
-3. Put the 3 values in `ads.properties`: `UNITY_GAME_ID`, `UNITY_BANNER_PLACEMENT_ID`, `UNITY_REWARDED_PLACEMENT_ID`. Commit.
-4. In Unity Dashboard Ad Controls / Content Filtering, block gambling, real-money / online money gaming, alcohol/tobacco, and mature (18+) ads to match PhonePe Appstore 3+ policy.
-5. Debug builds always run with `testMode = true` (Unity test ads). Never click your own live ads (account ban risk).
+## 2. Start.io setup (needed to earn money)
+1. Create a Start.io publisher account and add your Android app (`com.swinfinity.calendarproplus`).
+2. Copy your numeric `STARTIO_APP_ID` and put it in `ads.properties` (`STARTIO_APP_ID=211607269`). Commit.
+3. In Start.io dashboard Ad / Content Filtering, block gambling, real-money / online money gaming, alcohol/tobacco, and mature (18+) ads to match PhonePe Appstore 3+ policy.
+4. Debug builds automatically enable Start.io test ads (`BuildConfig.DEBUG`). Never click your own live ads (account ban risk).
 
 ## 3. Build the release APK
 Actions > **Release build (signed APK + AAB)** > Run workflow. Artifact `CalendarProPlus-release` contains `app-release.apk` (Galaxy Store, GitHub) and `app-release.aab` (Google Play).
-Make sure your real Unity Ads IDs are set in `ads.properties` before building.
+Make sure your real Start.io App ID is set in `ads.properties` before building.
 
 ## 4. Galaxy Store (Samsung Seller Portal)
 1. Create a Samsung account, then register at seller.samsungapps.com.
@@ -36,7 +35,7 @@ Releases of a public repo are public, and so is the code. For a private repo, ma
 An APK from GitHub and an APK from a store can have different signatures; users should stay with one source.
 
 ## 6. Before you publish (checklist)
-- [ ] Real Unity Ads ids in `ads.properties`.
+- [ ] Real Start.io App ID in `ads.properties`.
 - [ ] `PRIVACY.md` hosted on a public URL (GitHub Pages), URL set as `PRIVACY_URL` in `ads.properties`, e-mail filled in.
 - [ ] Calendar data: the festival list was compiled from published calendars. Dates are facts, but a publisher's selection and wording can be protected. Get written permission from the publishers, or verify and rewrite the list from independent sources. Never use their names or logos in the app or store listing. This is not legal advice.
 - [ ] Search Galaxy Store and Google Play for other apps called "Calendar Pro+".

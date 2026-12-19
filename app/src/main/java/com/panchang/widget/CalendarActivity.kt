@@ -24,9 +24,8 @@ import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import com.unity3d.services.banners.BannerErrorInfo
-import com.unity3d.services.banners.BannerView
-import com.unity3d.services.banners.UnityBannerSize
+import com.startapp.sdk.ads.banner.Banner
+import com.startapp.sdk.ads.banner.BannerListener
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -48,7 +47,8 @@ class CalendarActivity : Activity() {
     private lateinit var content: FrameLayout
     private lateinit var segCal: TextView
     private lateinit var segList: TextView
-    private var bannerView: BannerView? = null
+    private var bannerView: Banner? = null
+    private var bannerHolder: FrameLayout? = null
 
     private fun dp(x: Int) = (x * resources.displayMetrics.density).toInt()
     private fun rounded(color: Int, r: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(r).toFloat() }
@@ -94,46 +94,54 @@ class CalendarActivity : Activity() {
 
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        val bannerHolder = FrameLayout(this)
-        root.addView(bannerHolder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val holder = FrameLayout(this)
+        bannerHolder = holder
+        root.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.applySystemBarInsets()
         setContentView(root)
         render()
-        Ads.init(this) { showBanner(bannerHolder) }
+        Ads.init(this) { showBanner(holder) }
     }
 
     private fun showBanner(holder: FrameLayout) {
         if (bannerView != null || isFinishing || isDestroyed) return
-        val placementId = BuildConfig.UNITY_BANNER_PLACEMENT_ID.trim()
-        if (placementId.isEmpty()) return
-        val bv = BannerView(this, placementId, UnityBannerSize(320, 50))
-        bv.listener = object : BannerView.Listener() {
-            override fun onBannerFailedToLoad(bannerAdView: BannerView?, errorInfo: BannerErrorInfo?) {
+        if (BuildConfig.STARTIO_APP_ID.trim().isEmpty()) return
+        val bv = Banner(this as Context, object : BannerListener {
+            override fun onReceiveAd(banner: View) {}
+            override fun onFailedToReceiveAd(banner: View) {
                 if (BuildConfig.DEBUG) {
                     runOnUiThread {
                         Toast.makeText(
                             this@CalendarActivity,
-                            "Banner [$placementId]: ${errorInfo?.errorCode} - ${errorInfo?.errorMessage}",
-                            Toast.LENGTH_LONG
+                            "Start.io Banner: failed to load",
+                            Toast.LENGTH_SHORT
                         ).show()
                     }
                 }
             }
-        }
+            override fun onImpression(banner: View) {}
+            override fun onClick(banner: View) {}
+        })
         holder.removeAllViews()
         holder.addView(
             bv,
             FrameLayout.LayoutParams(
-                dp(320),
-                dp(50),
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_HORIZONTAL
             ).apply { topMargin = dp(6) }
         )
-        bv.load()
+        bv.loadAd(320, 50)
         bannerView = bv
     }
 
-    override fun onDestroy() { bannerView?.destroy(); bannerView = null; super.onDestroy() }
+    override fun onDestroy() {
+        bannerView?.hideBanner()
+        bannerHolder?.removeAllViews()
+        bannerView = null
+        bannerHolder = null
+        super.onDestroy()
+    }
 
     override fun onResume() {
         super.onResume()

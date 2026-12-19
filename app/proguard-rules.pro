@@ -6,8 +6,7 @@
 -keep class com.panchang.widget.Widget22Provider
 -keep class com.panchang.widget.MidnightReceiver
 
-# Unity Ads SDK keep rules
--keepattributes SourceFile,LineNumberTable
--keepattributes JavascriptInterface
--keep class com.unity3d.** { *; }
--dontwarn com.unity3d.**
+# Start.io SDK keep rules
+-keepattributes Exceptions, InnerClasses, Signature, Deprecated, SourceFile, LineNumberTable, *Annotation*, EnclosingMethod
+-keep class com.startapp.** { *; }
+-dontwarn com.startapp.**

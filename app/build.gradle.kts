@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Version comes from version.properties, Unity Ads ids from ads.properties (both in the repo root).
+// Version comes from version.properties, Start.io App ID from ads.properties (both in the repo root).
 val vp = Properties().also { p -> rootProject.file("version.properties").inputStream().use { p.load(it) } }
 val ap = Properties().also { p -> rootProject.file("ads.properties").inputStream().use { p.load(it) } }
 fun adProp(k: String, default: String = "") = ap.getProperty(k, default).trim()
@@ -20,10 +20,9 @@ android {
         targetSdk = 36
         versionCode = vp.getProperty("VERSION_CODE").trim().toInt()
         versionName = vp.getProperty("VERSION_NAME").trim()
+        manifestPlaceholders["startioAppId"] = adProp("STARTIO_APP_ID")
         buildConfigField("String", "PRIVACY_URL", "\"${adProp("PRIVACY_URL")}\"")
-        buildConfigField("String", "UNITY_GAME_ID", "\"${adProp("UNITY_GAME_ID")}\"")
-        buildConfigField("String", "UNITY_BANNER_PLACEMENT_ID", "\"${adProp("UNITY_BANNER_PLACEMENT_ID", "Banner_Android")}\"")
-        buildConfigField("String", "UNITY_REWARDED_PLACEMENT_ID", "\"${adProp("UNITY_REWARDED_PLACEMENT_ID", "Rewarded")}\"")
+        buildConfigField("String", "STARTIO_APP_ID", "\"${adProp("STARTIO_APP_ID")}\"")
     }
 
     buildFeatures { buildConfig = true }
@@ -42,7 +41,7 @@ android {
 
     buildTypes {
         debug {
-            // Ads.kt uses testMode = BuildConfig.DEBUG, so debug builds always show Unity test ads.
+            // Ads.kt enables Start.io test ads automatically on debug builds (BuildConfig.DEBUG).
         }
         release {
             isMinifyEnabled = true
@@ -63,5 +62,5 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
-    implementation("com.unity3d.ads:unity-ads:4.14.1")
+    implementation("com.startapp:inapp-sdk:5.+")
 }

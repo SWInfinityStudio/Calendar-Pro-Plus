@@ -12,6 +12,13 @@
         android:label="@string/app_name"
         android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
 
+        <meta-data
+            android:name="com.startapp.sdk.APPLICATION_ID"
+            android:value="${startioAppId}" />
+        <meta-data
+            android:name="com.startapp.sdk.RETURN_ADS_ENABLED"
+            android:value="false" />
+
         <activity
             android:name=".CalendarActivity"
             android:exported="true"
