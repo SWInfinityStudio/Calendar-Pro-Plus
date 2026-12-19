@@ -30,7 +30,7 @@ object Premium {
     }
 
     fun groupOf(d: Design): PGroup? = when (d) {
-        Design.LIQUID, Design.CLEAR -> null
+        Design.CLEAR, Design.LIQUID -> null
         Design.WALLPAPER -> PGroup.WALLPAPER
         else -> PGroup.DESIGNS
     }

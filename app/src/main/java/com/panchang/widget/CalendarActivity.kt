@@ -24,9 +24,8 @@ import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
+import com.unity3d.services.banners.BannerView
+import com.unity3d.services.banners.UnityBannerSize
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -48,7 +47,7 @@ class CalendarActivity : Activity() {
     private lateinit var content: FrameLayout
     private lateinit var segCal: TextView
     private lateinit var segList: TextView
-    private var adView: AdView? = null
+    private var bannerView: BannerView? = null
 
     private fun dp(x: Int) = (x * resources.displayMetrics.density).toInt()
     private fun rounded(color: Int, r: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(r).toFloat() }
@@ -103,22 +102,27 @@ class CalendarActivity : Activity() {
     }
 
     private fun showBanner(holder: FrameLayout) {
-        if (adView != null) return
-        val wDp = ((resources.displayMetrics.widthPixels - dp(28)) / resources.displayMetrics.density).toInt()
-        val av = AdView(this)
-        av.adUnitId = BuildConfig.BANNER_UNIT_ID
-        av.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, wDp))
-        holder.addView(av)
-        av.loadAd(AdRequest.Builder().build())
-        adView = av
+        if (bannerView != null || isFinishing || isDestroyed) return
+        val placementId = BuildConfig.UNITY_BANNER_PLACEMENT_ID.trim()
+        if (placementId.isEmpty()) return
+        val bv = BannerView(this, placementId, UnityBannerSize(320, 50))
+        holder.removeAllViews()
+        holder.addView(
+            bv,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_HORIZONTAL
+            ).apply { topMargin = dp(6) }
+        )
+        bv.load()
+        bannerView = bv
     }
 
-    override fun onPause() { adView?.pause(); super.onPause() }
-    override fun onDestroy() { adView?.destroy(); super.onDestroy() }
+    override fun onDestroy() { bannerView?.destroy(); bannerView = null; super.onDestroy() }
 
     override fun onResume() {
         super.onResume()
-        adView?.resume()
         loadLang()
         if (::content.isInitialized) render()
     }

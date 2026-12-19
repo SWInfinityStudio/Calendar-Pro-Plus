@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
 
     <application
         android:allowBackup="true"
@@ -29,10 +31,6 @@
 
         <activity android:name=".TagEditorActivity" android:exported="false" />
         <activity android:name=".LicensesActivity" android:exported="false" />
-
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="${admobAppId}" />
 
         <receiver android:name=".Widget42Provider" android:exported="true" android:label="@string/widget_4x2_name">
             <intent-filter>

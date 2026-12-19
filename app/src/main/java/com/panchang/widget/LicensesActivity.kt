@@ -24,7 +24,7 @@ class LicensesActivity : Activity() {
         root.addView(tv(
             "Calendar Pro+ bundles these components.\n\n" +
             "AndroidX Core - Apache License 2.0\n" +
-            "Google Mobile Ads SDK and User Messaging Platform - Google AdMob terms\n\n" +
+            "Unity Ads SDK - Unity Technologies Terms of Service\n\n" +
             "Fonts (Poppins, Mukta, Baloo 2, Noto Serif Devanagari) are licensed under the SIL Open Font License 1.1. " +
             "Each font's licence text follows.", 13f))
         val files = runCatching { assets.list("licenses")?.filter { it.endsWith(".txt") }?.sorted() }.getOrNull().orEmpty()

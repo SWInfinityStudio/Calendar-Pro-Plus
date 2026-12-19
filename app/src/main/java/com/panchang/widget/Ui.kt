@@ -15,5 +15,15 @@ fun View.applySystemBarInsets() {
         v.setPadding(l + bars.left, t + bars.top, r + bars.right, b + bars.bottom)
         insets
     }
-    ViewCompat.requestApplyInsets(this)
+    if (isAttachedToWindow) {
+        ViewCompat.requestApplyInsets(this)
+    } else {
+        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                v.removeOnAttachStateChangeListener(this)
+                ViewCompat.requestApplyInsets(v)
+            }
+            override fun onViewDetachedFromWindow(v: View) {}
+        })
+    }
 }

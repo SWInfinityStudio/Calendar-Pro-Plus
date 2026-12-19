@@ -5,15 +5,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Version comes from version.properties, AdMob ids from ads.properties (both in the repo root).
+// Version comes from version.properties, Unity Ads ids from ads.properties (both in the repo root).
 val vp = Properties().also { p -> rootProject.file("version.properties").inputStream().use { p.load(it) } }
 val ap = Properties().also { p -> rootProject.file("ads.properties").inputStream().use { p.load(it) } }
-fun adProp(k: String) = ap.getProperty(k, "").trim()
-
-// Google's public test ids (always used by debug builds)
-val testApp = "ca-app-pub-3940256099942544~3347511713"
-val testBanner = "ca-app-pub-3940256099942544/6300978111"
-val testRewarded = "ca-app-pub-3940256099942544/5224354917"
+fun adProp(k: String, default: String = "") = ap.getProperty(k, default).trim()
 
 android {
     namespace = "com.panchang.widget"       // code package (kept), NOT the store package name
@@ -26,6 +21,9 @@ android {
         versionCode = vp.getProperty("VERSION_CODE").trim().toInt()
         versionName = vp.getProperty("VERSION_NAME").trim()
         buildConfigField("String", "PRIVACY_URL", "\"${adProp("PRIVACY_URL")}\"")
+        buildConfigField("String", "UNITY_GAME_ID", "\"${adProp("UNITY_GAME_ID")}\"")
+        buildConfigField("String", "UNITY_BANNER_PLACEMENT_ID", "\"${adProp("UNITY_BANNER_PLACEMENT_ID", "Banner_Android")}\"")
+        buildConfigField("String", "UNITY_REWARDED_PLACEMENT_ID", "\"${adProp("UNITY_REWARDED_PLACEMENT_ID", "Rewarded")}\"")
     }
 
     buildFeatures { buildConfig = true }
@@ -44,14 +42,9 @@ android {
 
     buildTypes {
         debug {
-            manifestPlaceholders["admobAppId"] = testApp
-            buildConfigField("String", "BANNER_UNIT_ID", "\"$testBanner\"")
-            buildConfigField("String", "REWARDED_UNIT_ID", "\"$testRewarded\"")
+            // Ads.kt uses testMode = BuildConfig.DEBUG, so debug builds always show Unity test ads.
         }
         release {
-            manifestPlaceholders["admobAppId"] = adProp("ADMOB_APP_ID")
-            buildConfigField("String", "BANNER_UNIT_ID", "\"${adProp("BANNER_UNIT_ID")}\"")
-            buildConfigField("String", "REWARDED_UNIT_ID", "\"${adProp("REWARDED_UNIT_ID")}\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -70,6 +63,5 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
-    implementation("com.google.android.gms:play-services-ads:23.6.0")
-    implementation("com.google.android.ump:user-messaging-platform:3.0.0")
+    implementation("com.unity3d.ads:unity-ads:4.14.1")
 }

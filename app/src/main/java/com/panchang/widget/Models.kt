@@ -8,8 +8,8 @@ enum class Lang { HI, EN, HG }
 enum class Kind { W42, W22 }
 
 enum class Design(val label: String) {
-    LIQUID("1. Liquid glass"),
-    CLEAR("2. Transparent glass"),
+    CLEAR("1. Transparent glass"),
+    LIQUID("2. Liquid glass"),
     WALLPAPER("3. Custom wallpaper"),
     SMOKE("4. Dark smoke glass"),
     FLAT("5. Minimal flat pastel"),
@@ -56,7 +56,7 @@ fun defaultColor(d: Design, e: Elem): Int = when (d) {
     else -> Color.WHITE
 }
 
-/** Per-widget settings. Every group has its own reset. Defaults: English, Liquid glass, Classic layout, System font, border on. */
+/** Per-widget settings. Every group has its own reset. Defaults: English, Transparent glass, Classic layout, System font, border on. */
 class Settings(private val ctx: Context, val id: Int) {
     private val p = ctx.getSharedPreferences("w_$id", Context.MODE_PRIVATE)
 
@@ -66,14 +66,14 @@ class Settings(private val ctx: Context, val id: Int) {
     // "Raw" = what the user picked (kept even after a premium unlock expires).
     // design / layout / font = what is actually drawn (free fallback while a premium group is locked).
     val designRaw: Design
-        get() = runCatching { Design.valueOf(p.getString("design", "") ?: "") }.getOrDefault(Design.LIQUID)
+        get() = runCatching { Design.valueOf(p.getString("design", "") ?: "") }.getOrDefault(Design.CLEAR)
     val layoutRaw: WLayout
         get() = runCatching { WLayout.valueOf(p.getString("layout", "") ?: "") }.getOrDefault(WLayout.CLASSIC)
     val fontRaw: FontChoice
         get() = runCatching { FontChoice.valueOf(p.getString("font", "") ?: "") }.getOrDefault(FontChoice.SYSTEM)
 
     var design: Design
-        get() = designRaw.let { if (Premium.isLocked(ctx, it)) Design.LIQUID else it }
+        get() = designRaw.let { if (Premium.isLocked(ctx, it)) Design.CLEAR else it }
         set(v) { p.edit().putString("design", v.name).apply() }
     var layout: WLayout
         get() = layoutRaw.let { if (Premium.isLocked(ctx, it)) WLayout.CLASSIC else it }

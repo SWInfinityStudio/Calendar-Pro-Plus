@@ -178,8 +178,9 @@ class SettingsActivity : Activity() {
     // ---------- screen ----------
     private fun build(): View {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(28)) }
-        val sv = ScrollView(this); sv.addView(root); scroll = sv
-        root.applySystemBarInsets()
+        val sv = ScrollView(this).apply { clipToPadding = false; addView(root) }
+        scroll = sv
+        sv.applySystemBarInsets()
 
         val pv = ImageView(this).apply {
             adjustViewBounds = true
@@ -307,12 +308,6 @@ class SettingsActivity : Activity() {
                 setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL))) }
             })
         }
-        if (Ads.privacyOptionsRequired()) {
-            root.addView(Button(this).apply {
-                text = "Ad privacy choices"; isAllCaps = false
-                setOnClickListener { Ads.showPrivacyOptions(this@SettingsActivity) }
-            })
-        }
         root.addView(Button(this).apply {
             text = "Open-source licenses"; isAllCaps = false
             setOnClickListener { startActivity(Intent(this@SettingsActivity, LicensesActivity::class.java)) }
@@ -320,7 +315,7 @@ class SettingsActivity : Activity() {
 
         // Reset all + done
         root.addView(Button(this).apply {
-            text = "Reset ALL (Liquid glass, Classic layout, System font, default colours)"; isAllCaps = false
+            text = "Reset ALL (Transparent glass, Classic layout, System font, default colours)"; isAllCaps = false
             setOnClickListener {
                 AlertDialog.Builder(this@SettingsActivity).setMessage("Reset every setting of this widget?")
                     .setPositiveButton("Reset all") { _, _ -> s.resetAll(); rebuild() }
