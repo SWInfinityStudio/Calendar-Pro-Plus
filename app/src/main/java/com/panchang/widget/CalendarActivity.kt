@@ -24,6 +24,7 @@ import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.unity3d.services.banners.BannerErrorInfo
 import com.unity3d.services.banners.BannerView
 import com.unity3d.services.banners.UnityBannerSize
 import java.time.LocalDate
@@ -106,12 +107,25 @@ class CalendarActivity : Activity() {
         val placementId = BuildConfig.UNITY_BANNER_PLACEMENT_ID.trim()
         if (placementId.isEmpty()) return
         val bv = BannerView(this, placementId, UnityBannerSize(320, 50))
+        bv.listener = object : BannerView.Listener() {
+            override fun onBannerFailedToLoad(bannerAdView: BannerView?, errorInfo: BannerErrorInfo?) {
+                if (BuildConfig.DEBUG) {
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@CalendarActivity,
+                            "Banner [$placementId]: ${errorInfo?.errorCode} - ${errorInfo?.errorMessage}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
         holder.removeAllViews()
         holder.addView(
             bv,
             FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
+                dp(320),
+                dp(50),
                 Gravity.CENTER_HORIZONTAL
             ).apply { topMargin = dp(6) }
         )
