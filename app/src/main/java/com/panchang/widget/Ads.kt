@@ -3,6 +3,7 @@ package com.panchang.widget
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
+import android.widget.Toast
 import com.unity3d.ads.IUnityAdsInitializationListener
 import com.unity3d.ads.IUnityAdsLoadListener
 import com.unity3d.ads.IUnityAdsShowListener
@@ -16,11 +17,21 @@ object Ads {
     private var initializing = false
     private var rewardedReady = false
     private var loading = false
+    private var lastInitError: String? = null
+    private var lastLoadError: String? = null
 
     /** [onReady] runs on the UI thread once Unity Ads is initialised (immediately if already ready). */
     fun init(activity: Activity, onReady: () -> Unit) {
         val gameId = BuildConfig.UNITY_GAME_ID.trim()
-        if (gameId.isEmpty()) return
+        if (gameId.isEmpty()) {
+            lastInitError = "UNITY_GAME_ID is EMPTY (check ads.properties)"
+            if (BuildConfig.DEBUG) {
+                mainHandler.post {
+                    Toast.makeText(activity.applicationContext, "Unity Init Error: $lastInitError", Toast.LENGTH_LONG).show()
+                }
+            }
+            return
+        }
 
         if (UnityAds.isInitialized) {
             loadRewarded()
@@ -32,13 +43,15 @@ object Ads {
         if (initializing) return
         initializing = true
 
+        val appCtx = activity.applicationContext
         UnityAds.initialize(
-            activity.applicationContext,
+            appCtx,
             gameId,
             BuildConfig.DEBUG,
             object : IUnityAdsInitializationListener {
                 override fun onInitializationComplete() {
                     initializing = false
+                    lastInitError = null
                     loadRewarded()
                     val callbacks = synchronized(pendingReady) {
                         val copy = pendingReady.toList()
@@ -53,7 +66,13 @@ object Ads {
                     message: String?
                 ) {
                     initializing = false
+                    lastInitError = "${error?.name ?: "INIT_ERR"}: ${message ?: ""}".trim()
                     synchronized(pendingReady) { pendingReady.clear() }
+                    if (BuildConfig.DEBUG) {
+                        mainHandler.post {
+                            Toast.makeText(appCtx, "Unity Init Failed [$gameId]: $lastInitError", Toast.LENGTH_LONG).show()
+                        }
+                    }
                 }
             }
         )
@@ -69,6 +88,7 @@ object Ads {
                 override fun onUnityAdsAdLoaded(placementId: String?) {
                     loading = false
                     rewardedReady = true
+                    lastLoadError = null
                 }
 
                 override fun onUnityAdsFailedToLoad(
@@ -78,6 +98,7 @@ object Ads {
                 ) {
                     loading = false
                     rewardedReady = false
+                    lastLoadError = "${error?.name ?: "LOAD_ERR"}: ${message ?: ""}".trim()
                 }
             }
         )
@@ -85,15 +106,25 @@ object Ads {
 
     /** Shows a rewarded ad. [onReward] runs on the UI thread only if the user watched it to the end. */
     fun showRewarded(activity: Activity, onReward: () -> Unit, onUnavailable: (String) -> Unit) {
+        val gameId = BuildConfig.UNITY_GAME_ID.trim()
         val placementId = BuildConfig.UNITY_REWARDED_PLACEMENT_ID.trim()
         if (!UnityAds.isInitialized) {
             init(activity) {}
-            onUnavailable("Ads are not ready yet. Check your internet connection and try again.")
+            val debugInfo = if (BuildConfig.DEBUG) {
+                "\n[gameId='$gameId' | ${lastInitError ?: "initializing..."}]"
+            } else ""
+            onUnavailable("Ads are not ready yet. Check your internet connection and try again.$debugInfo")
             return
         }
         if (!rewardedReady || placementId.isEmpty()) {
+            val prevError = lastLoadError
+            val wasLoading = loading
             loadRewarded()
-            onUnavailable("The ad is still loading. Try again in a few seconds.")
+            val debugInfo = if (BuildConfig.DEBUG) {
+                val reason = prevError ?: if (wasLoading) "still loading..." else "retrying..."
+                "\n[gameId='$gameId' | '$placementId' | $reason]"
+            } else ""
+            onUnavailable("The ad is still loading. Try again in a few seconds.$debugInfo")
             return
         }
 
@@ -109,7 +140,8 @@ object Ads {
                     message: String?
                 ) {
                     loadRewarded()
-                    mainHandler.post { onUnavailable("Could not show the ad. Please try again.") }
+                    val debugInfo = if (BuildConfig.DEBUG) "\n[${error?.name}: ${message ?: ""}]" else ""
+                    mainHandler.post { onUnavailable("Could not show the ad. Please try again.$debugInfo") }
                 }
 
                 override fun onUnityAdsShowStart(placementId: String?) {}
