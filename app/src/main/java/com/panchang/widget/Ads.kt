@@ -22,7 +22,7 @@ object Ads {
         val gameId = BuildConfig.UNITY_GAME_ID.trim()
         if (gameId.isEmpty()) return
 
-        if (UnityAds.isInitialized()) {
+        if (UnityAds.isInitialized) {
             loadRewarded()
             mainHandler.post(onReady)
             return
@@ -61,7 +61,7 @@ object Ads {
 
     fun loadRewarded() {
         val placementId = BuildConfig.UNITY_REWARDED_PLACEMENT_ID.trim()
-        if (placementId.isEmpty() || !UnityAds.isInitialized() || rewardedReady || loading) return
+        if (placementId.isEmpty() || !UnityAds.isInitialized || rewardedReady || loading) return
         loading = true
         UnityAds.load(
             placementId,
@@ -86,7 +86,7 @@ object Ads {
     /** Shows a rewarded ad. [onReward] runs on the UI thread only if the user watched it to the end. */
     fun showRewarded(activity: Activity, onReward: () -> Unit, onUnavailable: (String) -> Unit) {
         val placementId = BuildConfig.UNITY_REWARDED_PLACEMENT_ID.trim()
-        if (!UnityAds.isInitialized()) {
+        if (!UnityAds.isInitialized) {
             init(activity) {}
             onUnavailable("Ads are not ready yet. Check your internet connection and try again.")
             return
