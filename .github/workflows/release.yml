@@ -25,15 +25,13 @@ jobs:
             eval val=\$$v
             if [ -z "$val" ]; then echo "ERROR: GitHub secret $v is missing. See RELEASE.md step 2."; exit 1; fi
           done
-      - name: Check Unity Ads ids
+      - name: Check Start.io App ID
         working-directory: ${{ steps.find.outputs.dir }}
         run: |
-          for k in UNITY_GAME_ID UNITY_BANNER_PLACEMENT_ID UNITY_REWARDED_PLACEMENT_ID; do
-            if ! grep -Eq "^${k}=.+" ads.properties; then
-              echo "ERROR: $k is missing or empty in ads.properties."
-              exit 1
-            fi
-          done
+          if ! grep -Eq '^STARTIO_APP_ID=.+' ads.properties; then
+            echo "ERROR: STARTIO_APP_ID is missing or empty in ads.properties."
+            exit 1
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
